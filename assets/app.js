@@ -837,12 +837,11 @@
     Array.prototype.forEach.call(wrap.querySelectorAll("[data-close]"), function (x) { x.addEventListener("click", close); });
     Array.prototype.forEach.call(wrap.querySelectorAll("[data-ibf]"), function (file) { file.addEventListener("change", function () {
       var f = file.files && file.files[0];
-      file.value = "";
       if (!f) return;
       msg.textContent = "사진 준비 중…";
       ibShrink(f, 1800).then(function (d) {
         b64 = d; pv.src = "data:image/jpeg;base64," + d; pv.hidden = false;
-        wrap.querySelector(".ibs-ph").hidden = true; msg.textContent = "";
+        wrap.querySelector(".ibs-ph").hidden = true; msg.textContent = ""; try { file.value = ""; } catch (e) {}
         if (!ATT_API) return;
         var my = ++ocrRun;
         msg.className = "ibs-msg info"; msg.textContent = "결과지 숫자 읽는 중… (몇 초 걸려요)";
@@ -1377,10 +1376,18 @@
       var slotOut = mlSlotOut(slot, fv(sh, "mlT"));
       if (r) { mlEditSave(sh, r, { d: d, slot: slotOut, memo: fv(sh, "mlM"), img: img, th: th }); return true; }
       var ok = sh.querySelector("[data-ok]"); ok.disabled = true; ok.textContent = "올리는 중…"; sh.msg("");
-      fetch(ATT_API, { method: "POST", body: JSON.stringify({ a: "meal_add", m: SLUG, n: M._real || M.name, d: d, slot: slotOut, memo: fv(sh, "mlM"), img: img, th: th }) })
-        .then(function (r) { return r.json(); })
+      var body = JSON.stringify({ a: "meal_add", m: SLUG, n: M._real || M.name, d: d, slot: slotOut, memo: fv(sh, "mlM"), img: img, th: th });
+      function send() { return fetch(ATT_API, { method: "POST", body: body }).then(function (r) { return r.json(); }); }
+      send().catch(function () { return new Promise(function (ok2) { setTimeout(ok2, 2500); }).then(send); })   /* 창고가 잠깐 바쁘면 한 번 더 (2026-12-02) */
         .then(function (j) {
-          if (!j || !j.ok || !j.meals) { ok.disabled = false; ok.textContent = "올리기"; sh.msg(j && (j.error === "action" || !j.meals) ? "창고(Apps Script)를 새 버전으로 다시 배포해야 올릴 수 있어요" : "못 올렸어요 — 다시 눌러 주세요"); return; }
+          if (!j || !j.ok || !j.meals) {
+            ok.disabled = false; ok.textContent = "올리기";
+            var e = j && j.error;
+            sh.msg(e === "action" ? "창고(Apps Script)를 새 버전으로 다시 배포해야 올릴 수 있어요" :
+              e === "date" ? "먹은 날을 다시 골라 주세요" : e === "img" || e === "thumb" ? "사진이 너무 커요 — 다른 사진으로 해 주세요" :
+              "못 올렸어요 — 다시 눌러 주세요" + (e ? " (" + e + ")" : ""));
+            return;
+          }
           mlReady = true; mlSet(j.meals); sh.close(); mlRefresh(); attToast("식단 사진을 올렸어요");
         })
         .catch(function () { ok.disabled = false; ok.textContent = "올리기"; sh.msg(rtNetMsg()); });
@@ -1389,14 +1396,13 @@
     var pv = sh.querySelector(".ml-file img");
     Array.prototype.forEach.call(sh.querySelectorAll("[data-mlf]"), function (f) { f.addEventListener("change", function () {
       var file = f.files && f.files[0];
-      f.value = "";
       if (!file) return;
       sh.msg("사진 준비 중…");
       Promise.all([mlShrink(file, 1280, 0.8), mlShrink(file, 240, 0.6)]).then(function (a) {
         img = a[0]; th = a[1]; pv.src = "data:image/jpeg;base64," + img; pv.hidden = false;
-        var ph = sh.querySelector(".ml-ph"); if (ph) ph.hidden = true; sh.msg("");
+        var ph = sh.querySelector(".ml-ph"); if (ph) ph.hidden = true; sh.msg(""); try { f.value = ""; } catch (e) {}
         Array.prototype.forEach.call(sh.querySelectorAll(".ml-btn"), function (x) { x.classList.add("again"); });
-      }).catch(function () { sh.msg("이 사진은 못 읽었어요. 다른 사진으로 해 주세요"); });
+      }).catch(function () { try { f.value = ""; } catch (e) {} sh.msg("이 사진은 못 읽었어요. 다른 사진으로 해 주세요"); });
     }); });
     Array.prototype.forEach.call(sh.querySelectorAll(".ml-slots button"), function (b) {
       b.addEventListener("click", function () {
