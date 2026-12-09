@@ -106,6 +106,7 @@ _tools/anatomy_v3.py  인체모형 v3 (자극 부위 그림). build(경로, 앞 
 - 선생님이 "<회원> <날짜> PT n회차 / 종목 무게 횟수…" + 종목 영상을 보내면 → **그 회원 PT 노트에 종목마다 자세 복습지**를 올림(아래 '자세 복습지 미디어 만들기'). id = `MMDD-<종목 영어>`, date = 수업 날짜, notices 맨 위에 "자세 복습지 n개가 올라왔어요"(link #forms). 종이 운동일지 PNG는 따로 말할 때만.
 - 수업 기록은 form.record = [[kg, 횟수], …] (kg null = 맨몸, 횟수 자리에 "30초"도 됨) → 복습지 맨 위 KEY POINT 아래 '오늘 수업 기록' = 선생님 적는 방식 그대로 같은 무게·횟수 묶어서 "5kg 15회 x1 / 10kg 15회 x1 / 15kg 15회 x2" + 총 n세트·n회, 목록 카드도 같은 줄 (2026-11-19 "몇 kg 몇 세트 했는지도"). 항상 넣을 것.
 - **앱 회원(창고 명단 회원)에게 올릴 때 = `m/<주소>/extra.js`** (`window.MEMBER_EXTRA = {forms, notices}`) + `m/<주소>/media/form-<id>/`. index.html·data.js 는 만들지 않음 → 계속 404.html(앱 회원)로 열리고 이름·목표·시작일·폰 루틴은 창고 그대로, extra 의 forms·notices 는 앞에 붙고 그 밖의 키는 덮어씀(roster.js mergeExtra·withExtra — 404.html·선생님 페이지·PT 안내서 다 같이 읽음). extra.js 에 routine 은 넣지 말 것(폰 루틴 기준이 바뀜).
+- **extra.js 를 고치면 꼭 `node _tools/make_extras_lite.js`** → coach-5gb96f/extras-lite.js(선생님 페이지·PT 안내서가 복습지 개수·공지만 읽는 가벼운 묶음, 아래 '빨리 열기 2') 같이 커밋. 안 하면 선생님 페이지 복습지 개수가 예전 숫자.
 - 가로로 찍은 영상은 form.wide: true (영상 칸 16:9), 동작 3단계 그림(step1~3)은 동작 부분만 4:5로 잘라서.
 - 첫 예: 구혜주(guhyeju-u2734b) 11/18 몬스터 글루트·고블릿 스쿼트·레그 익스텐션.
 
@@ -256,6 +257,7 @@ _tools/anatomy_v3.py  인체모형 v3 (자극 부위 그림). build(경로, 앞 
 - **칸 접기·펼치기** (2026-11-11 "공간 확보"): 오늘 한눈에·이번 달 출석왕·전체 공지·회원 목록·앱처럼 쓰기 — 제목이나 오른쪽 ⌄ 누르면 접힘(›)/펼침, 그 폰에 기억(localStorage ptcoach:fold). 접으면 제목 옆에 한 줄 요약(출석 n · 미출석 n / 1등 이름 n회 / 보낸 공지 n개 / n명). section[data-fold] + JS가 .fbody로 감쌈, 요약은 fsum(키, 글).
 - **빨리 열기** (2026-11-23 선생님 "선생님 페이지 들어갈 때 로딩이 너무 오래 걸려"): 지난번 본 회원 카드·출석(localStorage ptcoach:snap, 복습지·식단은 개수만)을 열자마자 그리고 뒤에서 새로 고침. 회원마다 창고 GET 1번(roster.js load(slug, app) — 앱 회원은 data.js 확인과 동시에, 응답은 M._att 로 출석·폰 루틴까지 같이 씀). 예전엔 명단 → 회원 정보 → 출석을 차례로·같은 요청 두 번(시험: 창고 2.5초 지연·7명 → 처음 7.8초→5.2초, 두 번째부터 0.1초, 요청 17→10번). Noto Sans KR 글꼴 CSS는 안 막게(media=print onload).
 - **한 번에 불러오기** (2026-11-23 "회원님 목록도 너무 늦게 떠"): 창고 GET `?m=coach-5gb96f&a=all[&ms=파일회원주소,…]` 한 번 → {all:true, kv(명단), list:{주소:{days, routine, kv}}} (Apps Script allJson_ — 시트를 한 번씩만 읽음). 파일 회원은 data.js, 앱 회원은 profile + extra.js 로 카드. 창고가 옛 버전이면(all 없음) 폰에 ptcoach:noall 기억 → 예전 방식(renderSlow), 다 그린 뒤 새 버전인지 다시 확인. 전체 공지 목록·팀장님 공개 목록(publish)은 회원 목록을 다 그린 뒤에(afterList, 늦어도 8초). **창고 재배포 필요**(2026-11-23 코드 바뀜 — 크롬 연결될 때 Claude가). 시험: 창고 2.5초 지연·7명 → 처음 2.8초·요청 3번.
+- **빨리 열기 2** (2026-12-09 선생님 "선생님 페이지 들어가면 너무 로딩이 오래 걸려"): ① 앱 회원 extra.js(회원마다 7~86KB, 합 300KB)를 통째로 받지 않고 `coach-5gb96f/extras-lite.js`(13KB, 복습지 id·날짜·종목 + 공지 제목만) 하나 — roster.js extraText 가 window.PTR_LITE 를 먼저 봄(회원 노트 404.html 엔 이 파일이 없어서 그대로 extra.js). ② 창고가 옛 버전(renderSlow)일 때 지난번 본 회원들은 명단을 기다리지 않고 바로 같이 부름(창고 왕복 2번 → 1번). 시험(창고 2.5초 지연·앱 회원 7명): 두 번째부터 새로 고침 끝 5.1초 → 2.7초, extra.js 7번 → 0번. a=all 창고 재배포는 아직(크롬 연결될 때).
 - 회원 목록 위 검색칸(스크롤해도 위에 붙음): 이름 일부·초성(ㅊㅈㅎ) 검색 + 전체/출석/미출석 거르기 칩(개수 표시).
 - 회원 목록은 coach-5gb96f/members.js — **새 회원 PT 노트를 만들면 여기에도 주소 추가**.
 - 선생님 페이지를 한 번 연 휴대폰(localStorage ptcoach)에서는 회원 페이지 위에 "← 회원 목록" 버튼이 생기고, 출석 상자는 보기 전용(눌러도 안 바뀜).

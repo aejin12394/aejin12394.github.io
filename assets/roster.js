@@ -62,6 +62,9 @@
     return M;
   }
   function extraText(slug) {
+    /* 선생님 페이지·PT 안내서는 가벼운 묶음(coach-5gb96f/extras-lite.js, 개수·날짜만)을 먼저 — 회원마다 extra.js 통째로 안 받게 (2026-12-09) */
+    var LT = window.PTR_LITE;
+    if (LT && LT[slug]) return Promise.resolve(JSON.parse(JSON.stringify(LT[slug])));
     return fetch("/m/" + slug + "/extra.js", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("none"); return r.text(); })
       .then(function (t) { var w = {}; new Function("window", t)(w); return w.MEMBER_EXTRA || null; })
       .catch(function () { return null; });

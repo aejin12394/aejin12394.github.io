@@ -266,6 +266,7 @@ section.folded .fsum:not(:empty) { display: inline; }
   </div>
 </aside>
 <script src="members.js"></script>
+<script src="/coach-5gb96f/extras-lite.js"></script>
 <script src="/assets/roster.js"></script>
 <script>
 (function () {
@@ -586,6 +587,9 @@ section.folded .fsum:not(:empty) { display: inline; }
   function renderSlow() {   /* 창고가 옛 버전(a=all 없음)일 때 — 회원마다 한 번씩 */
     var box = document.getElementById("list"), old = {};
     (snap ? snap.rows : []).forEach(function (r) { old[r.slug] = r; });
+    /* 지난번 본 회원들은 명단(창고)을 기다리지 않고 바로 같이 부르기 — 창고 왕복 2번 → 1번 (2026-12-09) */
+    var pre = {};
+    Object.keys(old).forEach(function (slug) { pre[slug] = loadMember(slug, (window.COACH_MEMBERS || []).indexOf(slug) < 0); });
     window.PTR.appRoster().then(function (roster) {
       var app = {}; roster.forEach(function (x) { app[x.slug] = 1; });
       LIST = (window.COACH_MEMBERS || []).slice();
@@ -597,7 +601,7 @@ section.folded .fsum:not(:empty) { display: inline; }
       if (!shown) drawRows(rows.filter(Boolean));   /* 명단이 바뀌었으면 아는 회원만 먼저 */
       var done = 0, fresh = new Array(LIST.length);
       LIST.forEach(function (slug, i) {
-        loadMember(slug, !!app[slug]).catch(function () { return null; }).then(function (M) {
+        (pre[slug] || loadMember(slug, !!app[slug])).catch(function () { return null; }).then(function (M) {
           if (!M) { fresh[i] = null; return null; }
           var j = M._att;
           var p = j ? Promise.resolve(j) : fetch(API + "?m=" + encodeURIComponent(slug), { cache: "no-store" }).then(function (x) { return x.json(); }).catch(function () { return null; });
